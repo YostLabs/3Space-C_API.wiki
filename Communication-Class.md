@@ -232,4 +232,4 @@ int main() {
     return 0;
 }
 ```
-The main things to note are the remove of the `struct TSS_Managed_Com_Class` from `struct MyCustomComClass`, the removal of `tssCreateManagedCom` from `create_my_custom_com_class` and the addtion of `managed_com` and `tssCreateManagedComDynamic` in `main`.
+The main things to note are the removal of the `struct TSS_Managed_Com_Class` from `struct MyCustomComClass`, the removal of `tssCreateManagedCom` from `create_my_custom_com_class` and the addition of `managed_com` and `tssCreateManagedComDynamic` in `main`.

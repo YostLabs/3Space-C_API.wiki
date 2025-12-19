@@ -217,8 +217,10 @@ int main() {
     create_my_custom_com_class(1, &my_custom_com);
     
     //Note: This function call is different from the original that was in create_my_custom_com_class
-    tssCreateManagedComDynamic((struct TSS_Com_Class*)&my_custom_com, my_custom_com.read_buffer, 
-        sizeof(my_custom_com.read_buffer), my_custom_com.write_buffer, sizeof(my_custom_com.write_buffer), &managed_com);
+    tssCreateManagedComDynamic((struct TSS_Com_Class*)&my_custom_com, 
+        my_custom_com.read_buffer, sizeof(my_custom_com.read_buffer), 
+        my_custom_com.write_buffer, sizeof(my_custom_com.write_buffer), 
+        &managed_com);
 
     //Storing reference to the wrapping managed_com, not the original com class
     com_class = (struct TSS_Com_Class *)&managed_com;

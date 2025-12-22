@@ -11,7 +11,7 @@ Here are all the functions for a com class that are available.
 | Name | Conditions | Description |
 |------|------------|-------------|
 | open | Required | Initializes the communication port. |
-| close | Required | De-initializes the communication port. |
+| close | Required | Deinitializes the communication port. |
 | auto_detect | optional | Enumerate over available ports passing them to a callback to handle. |
 | reenumerate | *optional | Similar to auto_detect, but re-initializes the com object in-place.<br>* If your device reenumerates (such as a serial connection when switching between bootloader and firmware mode) this must be implemented to allow proper reconnect behavior. |
 
@@ -38,6 +38,8 @@ Here are all the functions for a com class that are available.
 
 # Creating A Com Class
 There are two main ways to create a com class. One is to implement all of the functions yourself, and the other is to take advantage of the **Managed Com Class** provided by the API. While a full custom implementation can be fully optimized for your use case, the **Managed Com Class** is significantly less work to implement and will work for the majority of cases.
+
+To store the necessary information alongside your com class, create a struct for your custom com class with a `struct TSS_Com_Class` as the first element in the struct. This allows casting the `struct TSS_Com_Class *` that is passed with each function to your custom type to access its data.
 
 ## Managed Com Class
 The `struct TSS_Managed_Com_Class` located in [managed_com.h](https://github.com/YostLabs/3Space-C_API/blob/main/include/tss/com/managed_com.h) and [managed_com.c](https://github.com/YostLabs/3Space-C_API/blob/main/api/com/managed_com.c) can be utilized to decrease the work required to create a custom com class. This structure has multiple default function definitions that can be used generically for most interfaces, as well as a struct that acts as a decorator/wrapper around any given com class to add TSS_BUFFERED_WRITES and !TSS_MINIMAL_SENSOR support. With that considered, the only fully required custom implemented functions are:
@@ -233,3 +235,72 @@ int main() {
 }
 ```
 The main things to note are the removal of the `struct TSS_Managed_Com_Class` from `struct MyCustomComClass`, the removal of `tssCreateManagedCom` from `create_my_custom_com_class` and the addition of `managed_com` and `tssCreateManagedComDynamic` in `main`.
+
+## Function Documentation
+All functions, except auto detect, take a pointer to the **com class** that can be cast to your custom type as long as your custom type has `struct TSS_Com_Class` as the first element in the struct.
+
+**Note:** Unless otherwise specified, error return values can be any non-zero value.
+
+### open
+**Description:** Opens/Initializes the communication object. If the communication object is already open, return success.\
+**Returns:** 0 on success, non-zero on error.
+
+### close
+**Description:** Closes/Deinitializes the communication object, freeing any used resources. If the communication object is already closed, return success.\
+**Returns:** 0 on success, non-zero on error.
+
+### auto_detect
+**Description:** Auto-detects devices and calls the provided callback for each detected device.
+
+**Params:**
+* **out** Where to store the detected com class when the TssComAutoDetectCallback reports success.
+* **cb** A `TssComAutoDetectCallback` function to be called for each detected device. If NULL, return TSS_AUTO_DETECT_SUCCESS for the first detected device.
+* **detect_data** User data to be passed to the callback function.
+
+**Returns:**
+* **TSS_AUTO_DETECT_SUCCESS** Device found and stopping enumeration.
+* **TSS_AUTO_DETECT_STOP** Stopped enumeration without finding a device.
+* **TSS_AUTO_DETECT_DONE** Enumerated through all devices without **cb** returning **TSS_AUTO_DETECT_SUCCESS** or **TSS_AUTO_DETECT_STOP.**
+
+**Note:** This function is not required to be implemented, it is for convenience. If implementing reenumerate, this function can typically fill that role or help.
+
+### reenumerate
+**Description:** Rediscovers the communication object based on the callback and detect_data provided.
+
+**Params:**
+* **com** The communication object to reenumerate.
+* **cb** A TssComAutoDetectCallback function to be called for each detected device.
+* **detect_data** User data to be passed to the callback function.
+
+**Returns:**
+* **TSS_AUTO_DETECT_SUCCESS** Device found and stopping enumeration.
+* **TSS_AUTO_DETECT_STOP** Stopped enumeration without finding the device.
+* **TSS_AUTO_DETECT_DONE** Enumerated through all devices without finding the device or stopping.
+
+**Note:** This function is only required to be implemented if reenumerates in TSS_Com_Class is set to true.
+
+This function is very similar to auto_detect, and can often be implemented by just calling auto_detect. It is not required for reenumerate to succeed if **cb** is NULL. This function may differ from auto_detect either due to optimization around the known intent to reenumerate, or being able to find the new device from the communication object information alone and being able to ignore the provided **cb**.
+
+**Warning:** For both auto_detect and reenumerate, be careful if creating callbacks for Yost Labs provided implementations. To avoid dynamic memory allocation, we internally use the provided **com/out** pointer as the storage location for each com class created and then passed to the callback function. This means that actions such as saving off pointers passed to the callback function, or expecting no change to those pointers, will produce undesired results.
+
+### write
+**Description:** Writes the supplied data out.
+
+**Params:**
+* **com** This com object.
+* **bytes** Data to send.
+* **len** Number of bytes located at **bytes** to send.
+
+**Returns:** 0 on success, non-zero on error.
+
+**Note:** If TSS_BUFFERED_WRITES=1, and the implementing object is not being/intended to be wrapped by a TSS_Managed_Com_Class, this should instead save off the supplied data in preparation of being sent out, rather then instantly sending.
+
+### begin_write
+**Description:** Perform any initialization required when preparing to send data. Such as resetting buffer indices.\
+**Returns:** 0 on success, non-zero on error.\
+**Note:** Only required if TSS_BUFFERED_WRITES=1
+
+### end_write
+**Description:** Finalize a write by sending out any data written via write between begin_write and end_write.\
+**Returns:** 0 on success, non-zero on error.\
+**Note:** Only required if TSS_BUFFERED_WRITES=1

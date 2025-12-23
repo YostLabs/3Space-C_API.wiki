@@ -241,15 +241,18 @@ All functions, except auto detect, take a pointer to the **com class** that can 
 
 **Note:** Unless otherwise specified, error return values can be any non-zero value.
 
-### `int open(struct TSS_Com_Class *com)`
+### open
+**Signature:** `int open(struct TSS_Com_Class *com)`\
 **Description:** Opens/Initializes the communication object. If the communication object is already open, return success.\
 **Returns:** 0 on success, non-zero on error.
 
-### `int close(struct TSS_Com_Class *com)`
+### close
+**Signature:** `int close(struct TSS_Com_Class *com)`\
 **Description:** Closes/Deinitializes the communication object, freeing any used resources. If the communication object is already closed, return success.\
 **Returns:** 0 on success, non-zero on error.
 
-### `int auto_detect(struct TSS_Com_Class *out, TssComAutoDetectCallback cb, void *detect_data)`
+### auto_detect
+**Signature:** `int auto_detect(struct TSS_Com_Class *out, TssComAutoDetectCallback cb, void *detect_data)`\
 **Description:** Auto-detects devices and calls the provided callback for each detected device.
 
 **Params:**
@@ -264,7 +267,8 @@ All functions, except auto detect, take a pointer to the **com class** that can 
 
 **Note:** This function is not required to be implemented, it is for convenience. If implementing reenumerate, this function can typically fill that role or help.
 
-### `int reenumerate(struct TSS_Com_Class *com, TssComAutoDetectCallback cb, void *detect_data)`
+### reenumerate
+**Signature:** `int reenumerate(struct TSS_Com_Class *com, TssComAutoDetectCallback cb, void *detect_data)`\
 **Description:** Rediscovers the communication object based on the callback and detect_data provided.
 
 **Params:**
@@ -283,7 +287,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Warning:** For both auto_detect and reenumerate, be careful if creating callbacks for Yost Labs provided implementations. To avoid dynamic memory allocation, we internally use the provided **com/out** pointer as the storage location for each com class created and then passed to the callback function. This means that actions such as saving off pointers passed to the callback function, or expecting no change to those pointers, will produce undesired results.
 
-### `int write(struct TSS_Com_Class *com, const uint8_t *bytes, size_t len)`
+### write
+**Signature:** `int write(struct TSS_Com_Class *com, const uint8_t *bytes, size_t len)`\
 **Description:** Writes the supplied data out.
 
 **Params:**
@@ -295,17 +300,20 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** If TSS_BUFFERED_WRITES=1, and the implementing object is not being/intended to be wrapped by a TSS_Managed_Com_Class, this should instead save off the supplied data in preparation of being sent out, rather then instantly sending.
 
-### `int begin_write(struct TSS_Com_Class *com)`
+### begin_write
+**Signature:** `int begin_write(struct TSS_Com_Class *com)`\
 **Description:** Perform any initialization required when preparing to send data. Such as resetting buffer indices.\
 **Returns:** 0 on success, non-zero on error.\
 **Note:** Only required if TSS_BUFFERED_WRITES=1
 
-### `int end_write(struct TSS_Com_Class *com)`
+### end_write
+**Signature:** `int end_write(struct TSS_Com_Class *com)`\
 **Description:** Finalize a write by sending out any data written via write between begin_write and end_write.\
 **Returns:** 0 on success, non-zero on error.\
 **Note:** Only required if TSS_BUFFERED_WRITES=1
 
-### `int read(struct TSS_Com_Class *com, size_t num_bytes, uint8_t *out)`
+### read
+**Signature:** `int read(struct TSS_Com_Class *com, size_t num_bytes, uint8_t *out)`\
 **Description:** Reads up to the specified number of bytes.
 
 **Params:**
@@ -317,7 +325,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to read.
 
-### `int read_until(struct TSS_Com_Class *com, uint8_t value, uint8_t *out, size_t size)`
+### read_until
+**Signature:** `int read_until(struct TSS_Com_Class *com, uint8_t value, uint8_t *out, size_t size)`\
 **Description:** Reads up to, and including, the specified value.
 
 **Params:**
@@ -330,7 +339,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to read.
 
-### `void set_timeout(struct TSS_Com_Class *com, uint32_t timeout)`
+### set_timeout
+**Signature:** `void set_timeout(struct TSS_Com_Class *com, uint32_t timeout)`\
 **Description:** Sets the timeout used by the read, peek, and clear functions.
 
 **Params:**
@@ -339,14 +349,17 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** A value of 0 indicates to not block for data, rather than an indefinite block.
 
-### `uint32_t get_timeout(struct TSS_Com_Class *com)`
+### get_timeout
+**Signature:** `uint32_t get_timeout(struct TSS_Com_Class *com)`\
 **Description:** Retrieve the current timeout used by read, peek, and clear functions.\
 **Returns:** The current timeout in milliseconds.
 
-### `void clear_immediate(struct TSS_Com_Class *com)`
+### clear_immediate
+**Signature:** `void clear_immediate(struct TSS_Com_Class *com)`\
 **Description:** Immediately clear all data available to read.
 
-### `void clear_timeout(struct TSS_Com_Class *com, uint32_t timeout)`
+### clear_timeout
+**Signature:** `void clear_timeout(struct TSS_Com_Class *com, uint32_t timeout)`\
 **Description:** Clears data until either there is no available data for at least the supplied **timeout** or the total time spent clearing exceeds the timeout set via **set_timeout**.
 
 **Params:**
@@ -355,7 +368,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Warning:** This function will block for at least the supplied **timeout**, and may block up to the time set via **set_timeout**
 
-### `int peek(struct TSS_Com_Class *com, size_t start, size_t num_bytes, uint8_t *out)`
+### peek
+**Signature:** `int peek(struct TSS_Com_Class *com, size_t start, size_t num_bytes, uint8_t *out)`\
 **Description:** Peeks up to the specified number of bytes without modifying the buffer.
 
 **Params:**
@@ -371,7 +385,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to peek.
 
-### `int peek_until(struct TSS_Com_Class *com, size_t start, uint8_t value, uint8_t *out, size_t size)`
+### peek_until
+**Signature:** `int peek_until(struct TSS_Com_Class *com, size_t start, uint8_t value, uint8_t *out, size_t size)`\
 **Description:** Peeks up to, and including, the specified value, without modifying the buffer.
 
 **Params:**
@@ -386,7 +401,8 @@ This function is very similar to auto_detect, and can often be implemented by ju
 * On error, a negative error code.
   * TSS_ERR_INSUFFICIENT_BUFFER if not enough internal buffer space to peek the requested amount.
 
-### `size_t peek_capacity(struct TSS_Com_Class *com)`
+### peek_capacity
+**Signature:** `size_t peek_capacity(struct TSS_Com_Class *com)`\
 **Description:** Returns the buffer size/maximum amount of data that can be peeked\ 
 **Returns:** Max peek length.
 
@@ -398,7 +414,8 @@ The max peek size is determined by the user and the available buffer space alloc
 | 1024 | Allows performing file streaming. |
 | >=4096 | Guarantees the largest possible response can fit. The largest response is from the File IO ReadBytes command, and can return up to 4096 bytes. However, the actual amount returned is requested in that commands call, so it is still possible to use that command even with a smaller buffer, just not if requesting 4096 bytes. |
 
-### `size_t length(struct TSS_Com_Class *com)`
+### length
+**Signature:** `size_t length(struct TSS_Com_Class *com)`\
 **Description:** Returns the current amount of available data to read.\
 **Returns:** Current available data length.
 

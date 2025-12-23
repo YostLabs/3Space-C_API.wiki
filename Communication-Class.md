@@ -265,6 +265,33 @@ All functions take a pointer to the **com class** that can be cast to its custom
 
 **Note:** This function is not required to be implemented, it is for convenience. If implementing reenumerate, this function can typically fill that role or help.
 
+**Example:**
+```C
+int auto_detect(struct TSS_Com_Class *out, TssComAutoDetectCallback cb, void *detect_data)
+{
+    struct MyCustomComClass *storage = (struct MyCustomComClass*)out;
+    int available_ports[10];
+    int num_ports = get_ports(available_ports, 10);
+    int result = TSS_AUTO_DETECT_CONTINUE;
+    for(int i = 0; i < num_ports && result == TSS_AUTO_DETECT_CONTINUE; i++) {
+        int port = available_ports[i];
+        create_my_custom_com_class(port, storage);
+        if(cb == NULL) {
+            result = TSS_AUTO_DETECT_SUCCESS;
+        }
+        else {
+            result = cb((struct TSS_Com_Class*)storage, detect_data);
+        }
+    }
+    
+    if(result == TSS_AUTO_DETECT_CONTINUE) {
+        //Iterated through all of the ports without the cb indicating to stop.
+        return TSS_AUTO_DETECT_DONE;
+    }
+    return result;
+}
+```
+
 ### reenumerate
 **Signature:** `int reenumerate(struct TSS_Com_Class *com, TssComAutoDetectCallback cb, void *detect_data)`\
 **Description:** Rediscovers the communication object based on the callback and detect_data provided.

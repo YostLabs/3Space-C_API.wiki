@@ -86,7 +86,7 @@ static int read(struct TSS_Com_Class *com, size_t num_bytes, uint8_t *out);
 static int write(struct TSS_Com_Class *com, const uint8_t *bytes, size_t len);
 
 static void set_timeout(struct TSS_Com_Class *com, uint32_t timeout_ms);
-uint32_t get_timeout(struct TSS_Com_Class *com);
+static uint32_t get_timeout(struct TSS_Com_Class *com);
 
 const static struct TSS_Com_Class_API k_custom_com_api = {
     .open = open,
@@ -161,7 +161,7 @@ static void set_timeout(struct TSS_Com_Class *com, uint32_t timeout_ms)
     self->timeout_ms = timeout_ms;
 }
 
-uint32_t get_timeout(struct TSS_Com_Class *com)
+static uint32_t get_timeout(struct TSS_Com_Class *com)
 {
     struct MyCustomComClass *self = (struct MyCustomComClass *)com;
     return self->timeout_ms;

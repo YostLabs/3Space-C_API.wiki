@@ -237,9 +237,7 @@ int main() {
 The main things to note are the removal of the `struct TSS_Managed_Com_Class` from `struct MyCustomComClass`, the removal of `tssCreateManagedCom` from `create_my_custom_com_class` and the addition of `managed_com` and `tssCreateManagedComDynamic` in `main`.
 
 ## Function Documentation
-All functions, except auto detect, take a pointer to the **com class** that can be cast to your custom type as long as your custom type has `struct TSS_Com_Class` as the first element in the struct.
-
-**Note:** Unless otherwise specified, error return values can be any non-zero value.
+All functions take a pointer to the **com class** that can be cast to its custom type as long as the custom type has `struct TSS_Com_Class` as the first element in the struct. For example implementations of these functions, check out the existing com classes in the [communication folder](https://github.com/YostLabs/3Space-C_API/tree/main/communication). The information presented here is also present in the doc strings located in [com_class.h](https://github.com/YostLabs/3Space-C_API/blob/main/include/tss/com/com_class.h).
 
 ### open
 **Signature:** `int open(struct TSS_Com_Class *com)`\

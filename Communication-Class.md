@@ -241,15 +241,15 @@ All functions, except auto detect, take a pointer to the **com class** that can 
 
 **Note:** Unless otherwise specified, error return values can be any non-zero value.
 
-### open
+### `int open(struct TSS_Com_Class *com)`
 **Description:** Opens/Initializes the communication object. If the communication object is already open, return success.\
 **Returns:** 0 on success, non-zero on error.
 
-### close
+### `int close(struct TSS_Com_Class *com)`
 **Description:** Closes/Deinitializes the communication object, freeing any used resources. If the communication object is already closed, return success.\
 **Returns:** 0 on success, non-zero on error.
 
-### auto_detect
+### `int auto_detect(struct TSS_Com_Class *out, TssComAutoDetectCallback cb, void *detect_data)`
 **Description:** Auto-detects devices and calls the provided callback for each detected device.
 
 **Params:**
@@ -264,7 +264,7 @@ All functions, except auto detect, take a pointer to the **com class** that can 
 
 **Note:** This function is not required to be implemented, it is for convenience. If implementing reenumerate, this function can typically fill that role or help.
 
-### reenumerate
+### `int reenumerate(struct TSS_Com_Class *com, TssComAutoDetectCallback cb, void *detect_data)`
 **Description:** Rediscovers the communication object based on the callback and detect_data provided.
 
 **Params:**
@@ -283,7 +283,7 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Warning:** For both auto_detect and reenumerate, be careful if creating callbacks for Yost Labs provided implementations. To avoid dynamic memory allocation, we internally use the provided **com/out** pointer as the storage location for each com class created and then passed to the callback function. This means that actions such as saving off pointers passed to the callback function, or expecting no change to those pointers, will produce undesired results.
 
-### write
+### `int write(struct TSS_Com_Class *com, const uint8_t *bytes, size_t len)`
 **Description:** Writes the supplied data out.
 
 **Params:**
@@ -295,12 +295,111 @@ This function is very similar to auto_detect, and can often be implemented by ju
 
 **Note:** If TSS_BUFFERED_WRITES=1, and the implementing object is not being/intended to be wrapped by a TSS_Managed_Com_Class, this should instead save off the supplied data in preparation of being sent out, rather then instantly sending.
 
-### begin_write
+### `int begin_write(struct TSS_Com_Class *com)`
 **Description:** Perform any initialization required when preparing to send data. Such as resetting buffer indices.\
 **Returns:** 0 on success, non-zero on error.\
 **Note:** Only required if TSS_BUFFERED_WRITES=1
 
-### end_write
+### `int end_write(struct TSS_Com_Class *com)`
 **Description:** Finalize a write by sending out any data written via write between begin_write and end_write.\
 **Returns:** 0 on success, non-zero on error.\
 **Note:** Only required if TSS_BUFFERED_WRITES=1
+
+### `int read(struct TSS_Com_Class *com, size_t num_bytes, uint8_t *out)`
+**Description:** Reads up to the specified number of bytes.
+
+**Params:**
+* **com** This com object.
+* **num_bytes** The number of bytes to read.
+* **out** The location to store the read data.
+
+**Returns:** The number of bytes read or negative error code.
+
+**Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to read.
+
+### `int read_until(struct TSS_Com_Class *com, uint8_t value, uint8_t *out, size_t size)`
+**Description:** Reads up to, and including, the specified value.
+
+**Params:**
+* **com** This com object.
+* **value** The value to read until.
+* **out** The location to store the read data.
+* **size** The maximum length of data to read into **out**
+
+**Returns:** The number of bytes read or negative error code.
+
+**Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to read.
+
+### `void set_timeout(struct TSS_Com_Class *com, uint32_t timeout)`
+**Description:** Sets the timeout used by the read, peek, and clear functions.
+
+**Params:**
+* **com** This com object.
+* **timeout** The new timeout in milliseconds.
+
+**Note:** A value of 0 indicates to not block for data, rather than an indefinite block.
+
+### `uint32_t get_timeout(struct TSS_Com_Class *com)`
+**Description:** Retrieve the current timeout used by read, peek, and clear functions.\
+**Returns:** The current timeout in milliseconds.
+
+### `void clear_immediate(struct TSS_Com_Class *com)`
+**Description:** Immediately clear all data available to read.
+
+### `void clear_timeout(struct TSS_Com_Class *com, uint32_t timeout)`
+**Description:** Clears data until either there is no available data for at least the supplied **timeout** or the total time spent clearing exceeds the timeout set via **set_timeout**.
+
+**Params:**
+* **com** This com object.
+* **timeout** The amount of time, in milliseconds, the buffer must remain clear before returning.
+
+**Warning:** This function will block for at least the supplied **timeout**, and may block up to the time set via **set_timeout**
+
+### `int peek(struct TSS_Com_Class *com, size_t start, size_t num_bytes, uint8_t *out)`
+**Description:** Peeks up to the specified number of bytes without modifying the buffer.
+
+**Params:**
+* **com** This com object.
+* **start** Will start the peek this many bytes into the read buffer.
+* **num_bytes** The number of bytes to peek.
+* **out** The location to store the peek data.
+
+**Returns:**
+* On success, the number of bytes peeked.
+* On error, a negative error code.
+  * TSS_ERR_INSUFFICIENT_BUFFER if not enough internal buffer space to peek the requested amount.
+
+**Note:** This is a blocking call. The timeout set via **set_timeout** determines how long to attempt to peek.
+
+### `int peek_until(struct TSS_Com_Class *com, size_t start, uint8_t value, uint8_t *out, size_t size)`
+**Description:** Peeks up to, and including, the specified value, without modifying the buffer.
+
+**Params:**
+* **com** This com object.
+* **start** Will start the peek this many bytes into the read buffer.
+* **value** The value to peek until.
+* **out** The location to store the peek data.
+* **size** The maximum length of data to peek into out
+
+**Returns:**
+* On success, the number of bytes peeked.
+* On error, a negative error code.
+  * TSS_ERR_INSUFFICIENT_BUFFER if not enough internal buffer space to peek the requested amount.
+
+### `size_t peek_capacity(struct TSS_Com_Class *com)`
+**Description:** Returns the buffer size/maximum amount of data that can be peeked\ 
+**Returns:** Max peek length.
+
+The max peek size is determined by the user and the available buffer space allocated. Peeking is used to validate command responses before consuming the actual response from the input stream. Therefore, to successfully process a command response, the entire response must fit into the peek buffer. Here are our suggested buffer sizes:
+| Size (bytes) | Reason |
+|--------------|--------|
+| 64 | Any lower then this and it becomes common for commands to fail to process. This size may still fail for certain commands, especially when streaming multiple commands. |
+| 256 | A good budget size that will work for most commands. |
+| 1024 | Allows performing file streaming. |
+| >=4096 | Guarantees the largest possible response can fit. The largest response is from the File IO ReadBytes command, and can return up to 4096 bytes. However, the actual amount returned is requested in that commands call, so it is still possible to use that command even with a smaller buffer, just not if requesting 4096 bytes. |
+
+### `size_t length(struct TSS_Com_Class *com)`
+**Description:** Returns the current amount of available data to read.\
+**Returns:** Current available data length.
+
+**Note:** This must be able to update without other functions being called, as the API will frequently check the length of available data before deciding to do any processing. Therefore, it is a common pattern for the **length** function to first read as much data as it can into an internal buffer, and then return the amount of data available. This is not required if you are already asynchronously reading in data and have access to the amount available, such as if your communication stack runs in a separate thread, or via interrupts on an embedded processor.

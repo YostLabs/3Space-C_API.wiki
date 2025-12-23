@@ -70,11 +70,11 @@ struct MyCustomComClass {
     int port;
     uint32_t timeout_ms;
 
-    //Required buffer for TSS_MINIMAL_SENSOR
+    //Required buffer for TSS_MINIMAL_SENSOR=0
     //Must have a size that is a power of 2
     uint8_t read_buffer[4096];
 
-    //Required buffer for TSS_BUFFERED_WRITES
+    //Required buffer for TSS_BUFFERED_WRITES=1
     uint8_t write_buffer[512];
 };
 
